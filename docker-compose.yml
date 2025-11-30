@@ -1,0 +1,44 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  # 1. Сервіс Бази Даних MySQL
+  db:
+    image: mysql:8.0
+    container_name: blog_mysql_db
+    env_file: .env # Використання змінних з .env
+    environment:
+      # Налаштування MySQL з .env
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql # Зовнішнє сховище (volume) для збереження даних
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 10s
+      retries: 5
+      
+  # 2. Django Застосунок (Web-сервер Gunicorn)
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: blog_django_web
+    env_file: .env
+    # Використовуємо gunicorn, оскільки це продакшн-запуск
+    command: gunicorn blog_project.wsgi:application --bind 0.0.0.0:8000
+    volumes:
+      - .:/app # Монтуємо поточну теку в контейнер
+    depends_on:
+      db:
+        condition: service_healthy # Запускаємо Django лише коли DB готова
+    ports:
+      - "8000:8000" # Тимчасово відкриваємо порт, потім його візьме Nginx
+    expose:
+      - 8000
+
+volumes:
+  mysql_data:

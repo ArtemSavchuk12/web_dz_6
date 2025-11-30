@@ -1,0 +1,6 @@
+# requirements.txt
+Django>=5.0
+mysqlclient>=2.2 # Для підключення до MySQL
+pillow # Для роботи з ImageField (потрібен буде для п. 4)
+gunicorn # Для запуску Django
+python-decouple # Для роботи з .env
